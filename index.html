@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f7f5f0">
   <meta name="description" content="練習韓文字母、拼音節與常用單字，支援逐字拼音、指定音節和韓語朗讀。">
   <title>한글하루 · 韓文入門練習</title>
-  <link rel="stylesheet" href="./style.css?v=practice4">
-  <script defer src="./travel/syllables.js?v=practice4"></script>
-  <script defer src="./app.js?v=practice4"></script>
+  <link rel="stylesheet" href="./style.css?v=practice5">
+  <script defer src="./travel/syllables.js?v=practice5"></script>
+  <script defer src="./app.js?v=practice5"></script>
 </head>
 <body>
 <div class="shell">
@@ -55,52 +55,49 @@
         <label class="tick" id="readNextLabel" hidden><input type="checkbox" id="readNext"> 換字自動唸</label>
         <button id="chartOpen" type="button" class="lookup-btn" aria-haspopup="dialog" aria-controls="chartDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="3.25" y="13.5" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="13.5" width="7.25" height="7.25" rx="1.25"/></svg><span>字母表</span></button>
       </div>
-      <button id="soundCard" type="button" aria-expanded="false" aria-controls="soundRoman soundAnswer" hidden>
-        <span class="reading">
+      <button id="soundCard" type="button" aria-expanded="false" aria-controls="answer example">
+        <span id="question" class="question-area">
+          <span id="preview" lang="ko" aria-hidden="true"><span>ㄱ</span><span>ㅎ</span><span>ㅏ</span></span>
+          <span lang="ko" id="glyph" aria-live="polite" class="glyph" hidden></span>
+          <span id="questionPrompt">點卡片開始練習</span>
+        </span>
+        <span id="answer" class="answer" hidden>
+          <span class="answer-head">
+            <span lang="ko" id="answerGlyph" class="answer-glyph"></span>
+            <span class="answer-details">
+              <strong id="roman" class="roman"></strong>
+              <span id="pronunciation" class="pronunciation"></span>
+            </span>
+          </span>
+          <span class="composition" id="composition" hidden><small>拆解</small><strong id="compositionText" lang="ko"></strong></span>
+        </span>
+        <span id="wordReading" class="reading" hidden>
           <span id="soundWord" lang="ko" aria-live="polite" aria-atomic="true"></span>
           <span id="soundRoman" hidden></span>
         </span>
-        <span id="soundHint">點單字看拼音和中文</span>
+        <span id="soundHint" hidden>點卡片看拼音和中文</span>
         <span id="soundAnswer" hidden><strong id="soundZh"></strong></span>
       </button>
-      <div id="question" class="question-area">
-        <div id="preview" lang="ko" aria-hidden="true"><span>ㄱ</span><span>ㅎ</span><span>ㅏ</span></div>
-        <div lang="ko" id="glyph" aria-live="polite" class="glyph" hidden></div>
-        <p id="questionPrompt">先試著念出字母，再揭曉答案</p>
-      </div>
-      <div id="answer" class="answer" hidden>
-        <div class="answer-head">
-          <div lang="ko" id="answerGlyph" class="answer-glyph"></div>
-          <div class="answer-details">
-            <strong id="roman" class="roman"></strong>
-            <p id="pronunciation" class="pronunciation"></p>
-            <button type="button" id="audioBtn" class="audio-btn">聽發音</button>
-          </div>
+      <div class="vocab" id="example" hidden>
+        <div class="example-head">
+          <span>例字</span>
+          <button type="button" id="focusThis" hidden></button>
         </div>
-        <div class="composition" id="composition" hidden><small>拆解</small><strong id="compositionText" lang="ko"></strong></div>
-        <div class="vocab">
-          <div class="example-head">
-            <span>例字</span>
-            <button type="button" id="focusThis" hidden></button>
-          </div>
-          <div class="vocab-row">
-            <div class="vocab-text">
-              <div class="reading">
-                <span id="vocabKo" lang="ko" class="vocab-ko"></span>
-                <span id="vocabRoman" class="vocab-roman"></span>
-              </div>
-              <strong id="vocabZh" class="vocab-zh"></strong>
+        <div class="vocab-row">
+          <div class="vocab-text">
+            <div class="reading">
+              <span id="vocabKo" lang="ko" class="vocab-ko"></span>
+              <span id="vocabRoman" class="vocab-roman"></span>
             </div>
-            <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">聽單字</button>
+            <strong id="vocabZh" class="vocab-zh"></strong>
           </div>
+          <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">聽單字</button>
         </div>
-
       </div>
     </article>
     <div class="controls">
       <button type="button" id="soundAudio" class="audio-btn" hidden>聽單字</button>
       <button type="button" id="mainBtn" class="main-btn">開始練習 <span>→</span></button>
-      <button type="button" id="skipBtn" class="skip-btn" hidden><span>略過</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h12m-5.25-5.25L15.5 12l-5.25 5.25M20 5v14"/></svg></button>
     </div>
     <div class="progress-inline">
       <span>今天 <strong id="todayCount">0</strong> 題</span>
@@ -117,7 +114,7 @@
         <button type="button" class="audio-btn" id="relatedAudio">聽單字</button>
       </div>
     </details>
-    <p class="shortcuts" id="shortcuts" hidden>鍵盤 <kbd>Space</kbd> 揭曉／下一題 · <kbd>→</kbd> 略過</p>
+    <p class="shortcuts" id="shortcuts" hidden><kbd>Space</kbd> 顯示或隱藏答案 · <kbd>→</kbd> 下一個</p>
   </main>
   <footer>
     <nav aria-label="會話練習">
@@ -153,7 +150,8 @@
   <div class="help-demo" lang="ko"><span>ㄱ</span><i>＋</i><span>ㅏ</span><i>＝</i><strong>가</strong></div>
   <p>韓文先用子音和母音組成音節，再把音節串成單字。母音開頭時會用不發聲的 ㅇ 佔位，例如 아。</p>
   <p>依序練「字母 → 拼音節 → 單字」。羅馬拼音只是輔助，請多聽韓文發音；收尾子音和連音可能讓實際讀法不同。</p>
-  <p>「單字」預設從全部詞庫隨機出題。點單字看拼音和中文，按「下一個」直接換字。選音練習會標出符合的字，按「全部單字」就能取消篩選。</p>
+  <p>三種模式都能點卡片看答案，再點一次隱藏。按「下一個」可直接換題。</p>
+  <p>「單字」預設從全部詞庫隨機出題。選音練習會標出符合的字，按「全部單字」就能取消篩選。</p>
   <p>從字母或拼音節的例字旁也能選音練習，點原本的分頁就能回到剛才那一題。</p>
   <button type="button" class="main-btn help-start" id="helpStart">回到練習</button>
 </dialog>

@@ -111,7 +111,7 @@ test('normal landing and letter shortcut keep separate progress and settings',()
   assert.equal(state.started,false);
   assert.equal(state.deck.length,24);
   changeMode('letters','ㄱ');
-  $('mainBtn').fire('click');
+  $('soundCard').fire('click');
   $('focusThis').fire('click');
   assert.equal(state.mode,'words');
   assert.match($('chooseSound').textContent,/初聲 ㄱ/);
@@ -159,8 +159,8 @@ test('word, related vocabulary and focused practice show spaced readings without
   $('mainBtn').fire('click');
   assert.equal($('soundRoman').hidden,true);
   changeMode('letters','ㅏ');
-  $('mainBtn').fire('click');
-  assert.equal($('soundCard').hidden,true);
+  $('soundCard').fire('click');
+  assert.equal($('wordReading').hidden,true);
   assert.equal($('roman').textContent,'a');
 });
 
@@ -196,7 +196,7 @@ test('every lesson syllable links to multiple on-target words and returns to the
     assert.ok(match&&match.words.length>1,q.ko);
   }
   changeMode('syllables','네');
-  $('mainBtn').fire('click');
+  $('soundCard').fire('click');
   const original=state.deck;
   $('focusThis').fire('click');
   assert.equal(filters.type,'syllable');
@@ -226,3 +226,65 @@ test('legacy focus link works inside words and picker cancellation preserves cur
   assert.equal($('seenCount').textContent,1);
   assert.ok($('soundWord').children.every(el=>el.tag!=='mark'));
 });
+
+for(const mode of ['letters','syllables','words']){
+  test(mode+' uses the card to toggle and advances without counting skipped questions',()=>{
+    const {$,state,played}=setup('#'+mode,{settings:{autoplay:true}});
+    const click=id=>$(id).fire('click');
+    const flip=()=>click('soundCard');
+    const words=mode==='words';
+    if(!words){
+      assert.equal(state.started,false);
+      assert.equal($('soundAudio').hidden,true);
+      click(mode==='letters'?'mainBtn':'soundCard');
+    }
+    const first=state.current;
+    const check=visible=>{
+      assert.equal(state.revealed,visible);
+      assert.equal($('soundCard')['aria-expanded'],String(visible));
+      assert.equal($('answer').hidden,words||!visible);
+      assert.equal($('example').hidden,words||!visible);
+      assert.equal($('question').hidden,words||visible);
+      assert.equal($('soundAnswer').hidden,!words||!visible);
+      assert.equal($('wordReading').hidden,!words);
+      assert.match($('mainBtn').innerHTML,/^下一個/);
+      assert.equal($('soundAudio').hidden,false);
+    };
+    check(false);
+    click('soundAudio');
+    check(false);
+    assert.equal(played.length,1);
+    flip();
+    check(true);
+    assert.equal(played.length,2);
+    if(!words){
+      assert.equal($('answerGlyph').textContent,first.ko);
+      assert.equal($('composition').hidden,mode==='letters');
+      click('vocabAudioBtn');
+      check(true);
+    }
+    flip();
+    check(false);
+    flip();
+    check(true);
+    assert.equal(state.current,first);
+    assert.equal(state.todayCount,1);
+    click('mainBtn');
+    check(false);
+    assert.notEqual(state.current,first);
+    const second=state.current;
+    click('mainBtn');
+    check(false);
+    assert.notEqual(state.current,second);
+    assert.equal(state.index,3);
+    assert.equal(state.todayCount,1);
+    $('blind').checked=false;
+    $('blind').fire('change');
+    check(true);
+    flip();
+    check(false);
+    click('mainBtn');
+    check(true);
+    assert.equal(state.todayCount,3);
+  });
+}

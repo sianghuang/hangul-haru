@@ -233,17 +233,12 @@ function recordAnswer(){
   state.counted=true;
   persist();
 }
-function reveal(){
-  if(!state.current||state.revealed)return;
-  state.revealed=true;
-  recordAnswer();
+function toggleAnswer(){
+  if(!state.started){startQuestion();return}
+  state.revealed=!state.revealed;
+  if(state.revealed)recordAnswer();
   render();
-  if(state.settings.autoplay)playAudio();
-}
-function action(){
-  if(!state.started)startQuestion();
-  else if(state.mode==='words'||state.revealed)nextQuestion();
-  else reveal();
+  if(state.revealed&&state.settings.autoplay)playAudio();
 }
 // Save the position, answer and shuffled deck together so a trip to the
 // word tab doesn't consume an extra card or count the same reveal twice.
@@ -452,9 +447,6 @@ function renderSound(){
   $('chooseSound').textContent=target?soundLabels[type]+' '+target.ko+' · '+target.rr+' ⌄':'選音練習 ⌄';
   $('chooseSound').classList.toggle('selected',!!target);
   renderReading($('soundWord'),$('soundRoman'),word,target?ch=>matchesSound(ch,type,target):null);
-  $('soundCard').setAttribute('aria-expanded',String(state.revealed));
-  $('soundHint').hidden=state.revealed;
-  $('soundAnswer').hidden=!state.revealed;
   $('soundRoman').hidden=!state.revealed;
   $('soundZh').textContent=word.zh;
   $('related').hidden=!state.revealed;
@@ -464,10 +456,6 @@ function renderSound(){
     renderReading($('relatedKo'),$('relatedRoman'),other);
     $('relatedZh').textContent=other.zh;
   }
-}
-function toggleSoundAnswer(){
-  if(!state.revealed)reveal();
-  else {state.revealed=false;renderSound()}
 }
 
 function currentPresentation(){const q=state.current; if(!q)return null;
@@ -492,24 +480,26 @@ function render(){
   $('letterSettings').hidden=words;
   $('letterRange').hidden=!letters;
   $('finalSetting').hidden=state.mode!=='syllables';
-  for(const id of ['wordFilters','soundCard','soundAudio','readNextLabel'])$(id).hidden=!words;
+  for(const id of ['wordFilters','wordReading','readNextLabel'])$(id).hidden=!words;
   $('chartOpen').hidden=words;
+  $('soundCard').setAttribute('aria-expanded',String(state.revealed));
+  $('soundCard').setAttribute('aria-controls',words?'soundRoman soundAnswer related':'answer example');
+  $('soundHint').hidden=!words||state.revealed;
+  $('soundAnswer').hidden=!words||!state.revealed;
+  $('soundAudio').hidden=!state.started;
+  $('soundAudio').textContent=words?'聽單字':'聽發音';
   $('related').hidden=true;
   $('question').hidden=words||state.revealed;
-  $('answer').hidden=words||!state.revealed;
-  const main=words?'下一個':!state.started?'開始練習':state.revealed?'下一題':'揭曉答案';
+  $('answer').hidden=$('example').hidden=words||!state.revealed;
+  const main=state.started?'下一個':'開始練習';
   $('mainBtn').innerHTML=main+' <span aria-hidden="true">→</span>';
   const total=state.deck.length;
   $('cardCount').textContent=state.started?state.index+' / '+total:'共 '+total+' 個'+(letters?'字母':'音節');
-  $('skipBtn').hidden=words||!state.started||state.revealed;
   $('shortcuts').hidden=!state.started;
-  $('shortcuts').innerHTML=words
-    ? '<kbd>Space</kbd> 顯示或隱藏答案 · <kbd>→</kbd> 下一個'
-    : '<kbd>Space</kbd> 揭曉／下一題 · <kbd>→</kbd> 略過';
   $('preview').hidden=state.started;
   $('glyph').hidden=!state.started;
   if(!state.started){
-    $('questionPrompt').textContent=letters?'先試著念出字母，再揭曉答案':'試著把子音和母音拼成一個音節';
+    $('questionPrompt').textContent='點卡片開始練習';
     const tiles=letters?['ㄱ','ㅎ','ㅏ']:['ㄱ','가','ㅏ'];
     $('preview').replaceChildren(...tiles.map(ch=>{
       const span=document.createElement('span');
@@ -519,7 +509,7 @@ function render(){
   }else if(words)renderSound();
   else if(!state.revealed){
     $('glyph').textContent=state.current.ko;
-    $('questionPrompt').textContent=letters?'這個字母怎麼念？':'試著念出這個音節';
+    $('questionPrompt').textContent=letters?'點卡片看讀音和例字':'點卡片看讀音和拆解';
   }else{
     const p=currentPresentation();
     $('focusThis').textContent='練「'+p.ko+'」的單字 ›';
@@ -659,16 +649,17 @@ function initialize(){
     document.querySelector('.topbar')?.scrollIntoView({block:'nearest'});
   });
   $('relatedAudio').addEventListener('click',()=>speakKorean(relatedWord().ko));
-  $('soundCard').addEventListener('click',toggleSoundAnswer);
+  $('soundCard').addEventListener('click',toggleAnswer);
   $('readNext').addEventListener('change',e=>{
     filters.readNext=e.target.checked;
     if(filters.readNext)playAudio();
     else window.speechSynthesis?.cancel();
   });
   $('soundAudio').addEventListener('click',playAudio);
-  $('mainBtn').addEventListener('click',action);
-  $('skipBtn').addEventListener('click',nextQuestion);
-  $('audioBtn').addEventListener('click',playAudio);
+  $('mainBtn').addEventListener('click',()=>{
+    startQuestion();
+    $('soundCard').focus({preventScroll:true});
+  });
   $('vocabAudioBtn').addEventListener('click',playWordAudio);
   document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{if(state.mode!==btn.dataset.mode)changeMode(btn.dataset.mode)}));
   for(const id of Object.keys(defaults))$(id).addEventListener('change',changeSettings);
@@ -686,18 +677,14 @@ function initialize(){
   $('relatedAudio').disabled=unavailable;
   $('soundAudio').disabled=unavailable;
   $('readNext').disabled=unavailable;
-  $('audioBtn').disabled=unavailable;
   $('vocabAudioBtn').disabled=unavailable;
   document.addEventListener('keydown',ev=>{
     if(ev.key==='Escape'){closeSettings();return}
     if(ev.altKey||ev.ctrlKey||ev.metaKey||ev.repeat||$('helpDialog').open||$('chartDialog').open||$('soundDialog').open||!$('settings').hidden)return;
     if(ev.target.closest?.('input,select,textarea,[contenteditable="true"]'))return;
     if(ev.key==='ArrowRight'&&state.started){ev.preventDefault();nextQuestion();return}
-    if(state.mode==='words'){
-      if(ev.code==='Space'&&!ev.target.closest?.('button,a,summary')){ev.preventDefault();toggleSoundAnswer();return}
-    }
     if(ev.target.closest?.('a,summary,button'))return;
-    if(ev.code==='Space'||ev.key==='Enter'){ev.preventDefault();action()}
+    if(ev.code==='Space'||ev.key==='Enter'){ev.preventDefault();toggleAnswer()}
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize);else initialize();

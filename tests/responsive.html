@@ -8,13 +8,13 @@
   figure{margin:0}figcaption{margin-bottom:8px}iframe{border:0;display:block}
 </style>
 <!-- Isolate progress and preferences from the live practice session. -->
-<figure><figcaption>320 × 568</figcaption><iframe title="320" sandbox="allow-scripts" width="320" height="568" src="../?layout=practice4"></iframe></figure>
-<figure><figcaption>375 × 667</figcaption><iframe title="375" sandbox="allow-scripts" width="375" height="667" src="../?layout=practice4"></iframe></figure>
-<figure><figcaption>390 × 844</figcaption><iframe title="390" sandbox="allow-scripts" width="390" height="844" src="../?layout=practice4"></iframe></figure>
+<figure><figcaption>320 × 568</figcaption><iframe title="320" sandbox="allow-scripts" width="320" height="568" src="../?layout=practice5"></iframe></figure>
+<figure><figcaption>375 × 667</figcaption><iframe title="375" sandbox="allow-scripts" width="375" height="667" src="../?layout=practice5"></iframe></figure>
+<figure><figcaption>390 × 844</figcaption><iframe title="390" sandbox="allow-scripts" width="390" height="844" src="../?layout=practice5"></iframe></figure>
 <script>
   function showPage() {
     const page = location.hash.slice(1);
-    const url = ["travel","drama"].includes(page) ? "../"+page+"/?layout=guide2" : "../?layout=practice4";
+    const url = ["travel","drama"].includes(page) ? "../"+page+"/?layout=guide2" : "../?layout=practice5";
     document.querySelectorAll("iframe").forEach(frame => { if (frame.getAttribute("src") !== url) frame.src = url; });
   }
   window.addEventListener("hashchange", showPage);
