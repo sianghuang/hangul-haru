@@ -179,28 +179,87 @@ function makeSyllablePool(){
   return [...pool.values()];
 }
 function wordPool(){return WORDS.filter(w=>state.settings.wordTheme==='all'||w.cat===state.settings.wordTheme).map(w=>({...w,mode:'words'}))}
-function pool(){if(state.mode==='letters')return letterPool().map(l=>({...l,mode:'letters'}));if(state.mode==='syllables')return makeSyllablePool();return wordPool()}
-function key(q){return state.mode+':'+q.ko}
+function pool(){
+  if(state.mode==='focus')return focusState.target.words.slice();
+  if(state.mode==='letters')return letterPool().map(l=>({...l,mode:'letters'}));
+  if(state.mode==='syllables')return makeSyllablePool();
+  return wordPool();
+}
+function key(q){
+  return state.mode==='focus'
+    ? 'focus:'+focusState.type+':'+focusState.target.ko+':'+q.ko
+    : state.mode+':'+q.ko;
+}
 function shuffle(array){for(let i=array.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[array[i],array[j]]=[array[j],array[i]]}return array}
 function resetDeck(){const all=pool();state.deck=state.settings.random?shuffle(all):all;state.index=0}
-function takeQuestion(exact){if(!state.deck.length||state.index>=state.deck.length)resetDeck();if(exact){const candidate=pool().find(x=>x.ko===exact);if(candidate)return candidate}if(!state.deck.length)return null;const next=state.deck[state.index++];if(state.current&&state.deck.length>1&&next.ko===state.current.ko){const replacement=state.deck[state.index%state.deck.length];if(replacement&&replacement.ko!==next.ko)return replacement}return next}
-function startQuestion(exact){state.current=takeQuestion(exact);state.started=!!state.current;state.revealed=false;render()}
+function takeQuestion(exact){
+  if(state.index>=state.deck.length)resetDeck();
+  const deck=state.deck;
+  if(!deck.length)return null;
+  const i=state.index++;
+  let pick=exact?deck.findIndex(q=>q.ko===exact):-1;
+  // Swap instead of returning the next card twice across a round boundary.
+  if(pick<0)pick=(deck[i].ko===state.current?.ko && i+1<deck.length)?i+1:i;
+  [deck[i],deck[pick]]=[deck[pick],deck[i]];
+  return deck[i];
+}
+function startQuestion(exact){
+  if(state.mode==='focus'&&!focusState.readNext)window.speechSynthesis?.cancel();
+  state.current=takeQuestion(exact);
+  state.started=!!state.current;
+  state.revealed=false;
+  state.counted=false;
+  if(state.mode==='focus'&&!state.settings.blind){
+    state.revealed=true;
+    recordAnswer();
+  }
+  render();
+  if(state.mode==='focus'&&focusState.readNext)playAudio();
+}
 function nextQuestion(){if(state.started)startQuestion()}
-function reveal(){if(!state.current||state.revealed)return;state.revealed=true;if(state.today!==TODAY()){state.today=TODAY();state.todayCount=0}state.todayCount++;state.seen[key(state.current)]=true;persist();render();if(state.settings.autoplay)playAudio()}
-function action(){if(!state.started)startQuestion();else if(!state.revealed)reveal();else nextQuestion()}
+function recordAnswer(){
+  if(state.counted)return;
+  if(state.today!==TODAY()){state.today=TODAY();state.todayCount=0}
+  state.todayCount++;
+  state.seen[key(state.current)]=true;
+  state.counted=true;
+  persist();
+}
+function reveal(){
+  if(!state.current||state.revealed)return;
+  state.revealed=true;
+  recordAnswer();
+  render();
+  if(state.settings.autoplay)playAudio();
+}
+function action(){
+  if(state.mode==='focus')nextQuestion();
+  else if(!state.started)startQuestion();
+  else if(!state.revealed)reveal();
+  else nextQuestion();
+}
 function changeMode(mode, exact){
-  if(!['letters','syllables','words'].includes(mode))return;
-  const shouldBegin=state.started||Boolean(exact);
+  if(!['letters','syllables','words','focus'].includes(mode))return;
+  if(state.mode==='focus'&&mode!=='focus')window.speechSynthesis?.cancel();
+  const shouldBegin=mode==='focus'||state.started||Boolean(exact);
   state.mode=mode;
   resetDeck();
   if(shouldBegin)startQuestion(exact);
   else {state.current=null;state.revealed=false;render()}
 }
-function changeSettings(){
+function changeSettings(event){
   for(const id of Object.keys(defaults)){
     state.settings[id]=['letterFilter','wordTheme'].includes(id)?$(id).value:$(id).checked;
   }
   persist();
+  if(state.mode==='focus' && event.target.id!=='random'){
+    if(event.target.id==='blind'){
+      state.revealed=!state.settings.blind;
+      if(state.revealed)recordAnswer();
+      render();
+    }
+    return;
+  }
   resetDeck();
   if(state.started)startQuestion();
   else render();
@@ -208,7 +267,105 @@ function changeSettings(){
 function findWordForLetter(letter){const match=(w)=>[...w.ko].some(ch=>{const p=parts(ch);return p&&(letter.type==='vowel'?p.v===letter.index:p.l===letter.index)});const candidates=WORDS.filter(match);return candidates.sort((a,b)=>a.ko.replace(/\s/g,'').length-b.ko.replace(/\s/g,'').length)[0]||WORDS[0]}
 const SIMPLE_ONSET=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
 function syllableRoman(q){const v=VOWELS.find(x=>x.index===q.v);return SIMPLE_ONSET[q.l]+(v?.rr||'')+(FINAL_MAP[q.t]?.[1]||'')}
+// Keep the original beginner deck and its progress totals unchanged.
+const SOUND_WORDS = WORDS.concat([
+  ['가방','gabang','包包'], ['가게','gage','店家'], ['가수','gasu','歌手'],
+  ['가을','gaeul','秋天'], ['가위','gawi','剪刀'], ['휴가','hyuga','休假'],
+  ['가격','gagyeok','價格'], ['나무','namu','樹'], ['나라','nara','國家'],
+  ['나비','nabi','蝴蝶'], ['누나','nuna','姊姊（男性稱呼）'],
+  ['다리','dari','腿／橋'], ['구두','gudu','皮鞋'], ['도로','doro','道路'],
+  ['라디오','radio','收音機'], ['오리','ori','鴨子'], ['머리','meori','頭／頭髮'],
+  ['모자','moja','帽子'], ['마음','maeum','心意'], ['고구마','goguma','地瓜'],
+  ['바지','baji','褲子'], ['사자','saja','獅子'], ['우산','usan','雨傘'],
+  ['수박','subak','西瓜'], ['우체국','ucheguk','郵局'], ['치마','chima','裙子'],
+  ['카페','kape','咖啡廳'], ['카드','kadeu','卡片'], ['코','ko','鼻子'],
+  ['쿠키','kuki','餅乾'], ['토끼','tokki','兔子'], ['토마토','tomato','番茄'],
+  ['포도','podo','葡萄'], ['피자','pija','披薩'], ['피아노','piano','鋼琴'],
+  ['하루','haru','一天'], ['한글','hangeul','韓文字母'], ['한강','hangang','漢江'],
+  ['까치','kkachi','喜鵲'], ['꼬리','kkori','尾巴'], ['어깨','eokkae','肩膀'],
+  ['꿈','kkum','夢'], ['띠','tti','帶子／生肖'], ['따뜻하다','ttatteuthada','溫暖'],
+  ['뿌리','ppuri','根'], ['오빠','oppa','哥哥（女性稱呼）'], ['빨대','ppaldae','吸管'],
+  ['쓰다','sseuda','寫／使用'], ['씨앗','ssiat','種子'], ['쌍둥이','ssangdungi','雙胞胎'],
+  ['찌개','jjigae','韓式鍋物'], ['짜장면','jjajangmyeon','炸醬麵'], ['쪽지','jjokji','紙條'],
+  ['진짜','jinjja','真的'], ['야구','yagu','棒球'], ['야채','yachae','蔬菜'],
+  ['약','yak','藥'], ['유리','yuri','玻璃'], ['유자','yuja','柚子'],
+  ['얘','yae','這孩子'], ['걔','gyae','那孩子'], ['쟤','jyae','那邊那個人'],
+  ['얘들아','yaedeura','各位／孩子們（招呼）'], ['예술','yesul','藝術'], ['시계','sigye','鐘錶'],
+  ['돼지','dwaeji','豬'], ['왜요','waeyo','為什麼呢？'], ['쇄골','swaegol','鎖骨'],
+  ['외국','oeguk','外國'], ['회의','hoeui','會議'], ['공원','gongwon','公園'],
+  ['웨딩','weding','婚禮'], ['웹툰','weptun','網路漫畫'], ['스웨터','seuweteo','毛衣'],
+  ['웨이브','weibeu','波浪'], ['위','wi','上面'], ['뒤','dwi','後面'],
+  ['위치','wichi','位置'], ['키위','kiwi','奇異果'], ['의사','uisa','醫生'],
+  ['의미','uimi','意思'], ['의견','uigyeon','意見'], ['의류','uiryu','服裝'],
+  ['닫다','datda','關上'], ['걷다','geotda','走路'], ['듣다','deutda','聽'],
+  ['믿다','mitda','相信'], ['받다','batda','收到'], ['숟가락','sutgarak','湯匙'],
+  ['한국어','hangugeo','韓語'], ['김밥','gimbap','紫菜飯捲'], ['김','gim','海苔'],
+  ['김치찌개','gimchijjigae','泡菜鍋'], ['물고기','mulgogi','魚'], ['선물','seonmul','禮物'],
+  ['신문','sinmun','報紙'], ['문','mun','門'], ['주문','jumun','點餐／訂購']
+].map(([ko,rr,zh])=>({ko,rr,zh})));
+
+// Index orthographic matches. A repeated syllable contributes one card per word.
+const sounds={
+  onset:CONSONANTS.map(c=>({...c,rr:c.ko==='ㅇ'?'無聲':c.rr})),
+  vowel:VOWELS,
+  final:Object.entries(FINAL_MAP).map(([index,[ko,rr]])=>({index:Number(index),ko,rr})),
+  syllable:[...new Set(SOUND_WORDS.flatMap(w=>[...w.ko].filter(parts)))].sort()
+    .map(ko=>({ko,rr:syllableRoman(parts(ko))}))
+};
+function matchesSound(ch,type,target){
+  if(type==='syllable')return ch===target.ko;
+  const part=parts(ch);
+  return !!part && part[{onset:'l',vowel:'v',final:'t'}[type]]===target.index;
+}
+for(const [type,entries] of Object.entries(sounds)){
+  sounds[type]=entries.map(entry=>({
+    ...entry,words:SOUND_WORDS.filter(w=>[...w.ko].some(ch=>matchesSound(ch,type,entry)))
+  })).filter(entry=>entry.words.length>=2);
+}
+const focusState={type:'onset',target:sounds.onset[0],readNext:false};
+function setSoundOptions(type,ko){
+  const options=sounds[type];
+  focusState.type=type;
+  focusState.target=options.find(entry=>entry.ko===ko)||options[0];
+  $('soundType').value=type;
+  $('soundTarget').replaceChildren(...options.map(entry=>{
+    const option=document.createElement('option');
+    option.value=entry.ko;
+    option.textContent=entry.ko+' · '+entry.rr+'（'+entry.words.length+'）';
+    return option;
+  }));
+  $('soundTarget').value=focusState.target.ko;
+}
+function selectSound(type,ko){
+  setSoundOptions(type,ko);
+  changeMode('focus');
+}
+function soundForCard(){
+  if(state.mode==='letters')return state.current.type==='vowel'?'vowel':'onset';
+  if(state.mode==='syllables'&&sounds.syllable.some(s=>s.ko===state.current.ko))return 'syllable';
+}
+function renderSound(){
+  const {type,target}=focusState;
+  const word=state.current;
+  const letters=[...word.ko].map(ch=>{
+    const span=document.createElement(matchesSound(ch,type,target)?'mark':'span');
+    span.textContent=ch;
+    return span;
+  });
+  $('soundWord').replaceChildren(...letters);
+  $('soundCard').setAttribute('aria-expanded',String(state.revealed));
+  $('soundHint').hidden=state.revealed;
+  $('soundAnswer').hidden=!state.revealed;
+  $('soundRoman').textContent=word.rr;
+  $('soundZh').textContent=word.zh;
+}
+function toggleSoundAnswer(){
+  if(!state.revealed)reveal();
+  else {state.revealed=false;renderSound()}
+}
+
 function currentPresentation(){const q=state.current; if(!q)return null;
+  if(state.mode==='focus')return {speech:q.ko};
   if(state.mode==='letters'){
     const word=findWordForLetter(q);
     return {ko:q.ko,roman:q.rr,pronunciation:q.note,word,composition:null,note:q.type==='vowel'?'母音需要和子音排成一個音節：例如 ㅇ + '+q.ko+'。當 ㅇ 放在開頭時不發音。':'子音不能單獨組成正常音節，練習時可以搭配母音 ㅏ。',speech:q.type==='vowel'?String.fromCharCode(0xAC00+(11*21+q.index)*28):q.say||q.ko};
@@ -227,12 +384,19 @@ function render(){
     b.classList.toggle('active',active);
     b.setAttribute('aria-selected',String(active));
   });
-  $('question').hidden=state.started&&state.revealed;
-  $('answer').hidden=!state.started||!state.revealed;
-  $('mainBtn').innerHTML=(state.started?(state.revealed?'下一題':'揭曉答案'):'開始練習')+' <span>→</span>';
+  const focus=state.mode==='focus';
+  $('card').classList.toggle('focus-mode',focus);
+  for(const id of ['focusFilters','soundCard','soundAudio','readNextLabel','focusNote'])$(id).hidden=!focus;
+  $('chartOpen').hidden=focus;
+  $('question').hidden=focus||state.started&&state.revealed;
+  $('answer').hidden=focus||!state.started||!state.revealed;
+  $('mainBtn').innerHTML=(focus?'下一個':state.started?(state.revealed?'下一題':'揭曉答案'):'開始練習')+' <span>→</span>';
   $('cardCount').textContent=state.started?String(Math.max(1,state.index)).padStart(2,'0')+' / '+state.deck.length:'尚未開始';
-  $('skipBtn').hidden=!state.started;
+  $('skipBtn').hidden=focus||!state.started;
   $('shortcuts').hidden=!state.started;
+  $('shortcuts').innerHTML=focus
+    ? '鍵盤 <kbd>Space</kbd> 看答案 · <kbd>→</kbd> 下一個'
+    : '鍵盤 <kbd>Space</kbd> 揭曉／下一題 · <kbd>→</kbd> 略過';
   $('question').classList.toggle('is-welcome',!state.started);
   $('question').classList.toggle('word-question',state.started&&state.mode==='words');
   $('answer').classList.toggle('word-answer',state.mode==='words');
@@ -241,13 +405,16 @@ function render(){
     $('questionPrompt').textContent='準備好了嗎？';
     $('hint').hidden=true;
   }
-  if(state.current){
+  if(focus)renderSound();
+  else if(state.current){
     $('glyph').textContent=state.current.ko;
     $('questionPrompt').textContent=state.mode==='letters'?'這個字母怎麼念？':state.mode==='syllables'?'試著念出這個音節':'先念出來，再猜意思。';
     $('hint').hidden=state.settings.blind;
     $('hint').textContent=state.mode==='letters'?(state.current.type==='vowel'?'母音':'子音'):state.mode==='syllables'?'1 個音節':'單字';
     if(state.revealed){
       const p=currentPresentation();
+      $('focusThis').hidden=!soundForCard();
+      $('focusThis').textContent='專練含「'+p.ko+'」的單字 →';
       $('answerGlyph').textContent=p.ko;
       $('roman').textContent=p.roman;
       $('pronunciation').textContent=p.pronunciation;
@@ -267,7 +434,7 @@ function render(){
   const progress=total?Math.min(100,Math.round(seen/total*100)):0;
   $('progressBar').style.width=progress+'%';
   $('progressTrack').setAttribute('aria-valuenow',String(progress));
-  updateChart();
+  if(!focus)updateChart();
 }
 function openLetterFromChart(letter){
   const next={...state.settings};
@@ -359,7 +526,22 @@ function showSettings(){const target=$('settings').hidden;$('settings').hidden=!
 function showHelp(){if(typeof $('helpDialog').showModal==='function')$('helpDialog').showModal();else $('helpDialog').setAttribute('open','')}
 function closeHelp(){$('helpDialog').close?.();$('helpDialog').removeAttribute('open')}
 function initialize(){
-  setSettings();resetDeck();render();
+  setSettings();
+  setSoundOptions('onset','ㄱ');
+  changeMode(window.location.hash==='#focus'?'focus':'letters');
+  window.addEventListener('hashchange',()=>{
+    if(window.location.hash==='#focus')changeMode('focus');
+  });
+  $('soundType').addEventListener('change',e=>selectSound(e.target.value));
+  $('soundTarget').addEventListener('change',e=>selectSound(focusState.type,e.target.value));
+  $('focusThis').addEventListener('click',()=>selectSound(soundForCard(),state.current.ko));
+  $('soundCard').addEventListener('click',toggleSoundAnswer);
+  $('readNext').addEventListener('change',e=>{
+    focusState.readNext=e.target.checked;
+    if(focusState.readNext)playAudio();
+    else window.speechSynthesis?.cancel();
+  });
+  $('soundAudio').addEventListener('click',playAudio);
   $('mainBtn').addEventListener('click',action);
   $('skipBtn').addEventListener('click',nextQuestion);
   $('audioBtn').addEventListener('click',playAudio);
@@ -377,11 +559,17 @@ function initialize(){
   $('helpStart').addEventListener('click',()=>{closeHelp();changeMode('letters');if(!state.started)startQuestion()});
   $('helpDialog').addEventListener('click',ev=>{if(ev.target===$('helpDialog'))closeHelp()});
   const unavailable=!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window);
+  $('soundAudio').disabled=unavailable;
+  $('readNext').disabled=unavailable;
   $('audioBtn').disabled=unavailable;
   $('vocabAudioBtn').disabled=unavailable;
   document.addEventListener('keydown',ev=>{
     if(ev.key==='Escape'){closeSettings();return}
     if(ev.altKey||ev.ctrlKey||ev.metaKey||ev.repeat||$('helpDialog').open||$('chartDialog').open||!$('settings').hidden)return;
+    if(state.mode==='focus'&&!ev.target.closest?.('input,select,textarea,[contenteditable="true"]')){
+      if(ev.key==='ArrowRight'){ev.preventDefault();nextQuestion();return}
+      if(ev.code==='Space'&&!ev.target.closest?.('button,a')){ev.preventDefault();toggleSoundAnswer();return}
+    }
     if(ev.target.closest?.('button,select,input,textarea,[contenteditable="true"]'))return;
     if(ev.code==='Space'||ev.key==='Enter'){ev.preventDefault();action()}
     else if(ev.key==='ArrowRight'){ev.preventDefault();nextQuestion()}

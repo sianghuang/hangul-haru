@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f7f5f0">
   <meta name="description" content="韓文從零開始：24 個基本字母、拼音節、常用單字，搭配盲看與真人式韓語語音合成練習。">
   <title>한글하루 · 韓文入門練習</title>
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./app.js?v=20261027-full-chart"></script>
+  <link rel="stylesheet" href="./style.css?v=sound1">
+  <script defer src="./app.js?v=sound1"></script>
 </head>
 <body>
 <div class="shell">
@@ -44,13 +44,29 @@
       <button type="button" class="tab active" role="tab" aria-selected="true" data-mode="letters"><small>01</small><span>字母</span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-mode="syllables"><small>02</small><span>拼音節</span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-mode="words"><small>03</small><span>單字</span></button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-mode="focus"><small>04</small><span>單音特訓</span></button>
     </div>
 
+    <div id="focusFilters" hidden>
+      <select id="soundType" aria-label="練習類型">
+        <option value="onset">初聲子音</option>
+        <option value="vowel">母音</option>
+        <option value="final">收尾子音</option>
+        <option value="syllable">完整音節</option>
+      </select>
+      <select id="soundTarget" aria-label="指定練習的音"></select>
+    </div>
     <article class="flashcard" id="card" aria-label="韓文練習卡片">
       <div class="card-label">
         <span id="cardCount" aria-label="練習題進度">尚未開始</span>
+        <label class="tick" id="readNextLabel" hidden><input type="checkbox" id="readNext"> 換字自動唸</label>
         <button id="chartOpen" type="button" class="lookup-btn" aria-haspopup="dialog" aria-controls="chartDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="3.25" y="13.5" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="13.5" width="7.25" height="7.25" rx="1.25"/></svg><span>字母表</span></button>
       </div>
+      <button id="soundCard" type="button" aria-expanded="false" aria-controls="soundAnswer" hidden>
+        <span id="soundWord" lang="ko" aria-live="polite" aria-atomic="true"></span>
+        <span id="soundHint">點一下看拼音和中文</span>
+        <span id="soundAnswer" hidden><span id="soundRoman"></span><strong id="soundZh"></strong></span>
+      </button>
       <div id="question" class="question-area">
         <div class="circle"><div lang="ko" id="glyph" class="glyph">?</div></div>
         <p id="questionPrompt">準備好了嗎？</p>
@@ -77,10 +93,12 @@
             <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">♫ <span>聽單字</span></button>
           </div>
         </div>
+        <button type="button" id="focusThis" hidden></button>
         <p class="note" id="note" hidden></p>
       </div>
     </article>
     <div class="controls">
+      <button type="button" id="soundAudio" class="audio-btn" hidden>♫ 聽單字</button>
       <button type="button" id="mainBtn" class="main-btn">開始練習 <span>→</span></button>
       <button type="button" id="skipBtn" class="skip-btn" hidden><span>略過</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h12m-5.25-5.25L15.5 12l-5.25 5.25M20 5v14"/></svg></button>
     </div>
@@ -89,6 +107,7 @@
       <span>已看 <strong id="seenCount">0</strong><span id="totalCount">/24</span></span>
       <div class="progress" role="progressbar" aria-label="本階段練習進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack"><div id="progressBar"></div></div>
     </div>
+    <p id="focusNote" hidden>標色依韓文拼寫，實際讀音可能因連音或音變而不同。</p>
     <p class="shortcuts" id="shortcuts" hidden>鍵盤 <kbd>Space</kbd> 揭曉／下一題 · <kbd>→</kbd> 略過</p>
   </main>
   <footer><span>한글하루 · 每天一點韓文</span><a href="https://github.com/sianghuang/hangul-haru" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
@@ -105,6 +124,7 @@
   <div class="help-demo" lang="ko"><span>ㄱ</span><i>＋</i><span>ㅏ</span><i>＝</i><strong>가</strong></div>
   <p>韓文先用子音和母音組成音節，再把音節串成單字。母音開頭時會用不發聲的 ㅇ 佔位，例如 아。</p>
   <p>依序練「字母 → 拼音節 → 單字」。羅馬拼音只是輔助，請多聽韓文發音；收尾子音和連音可能讓實際讀法不同。</p>
+  <p>「單音特訓」可指定初聲、母音、收尾或完整音節。點單字看答案，按「下一個」直接換字。特訓使用全部分類，每輪練完會自動重來。</p>
   <button type="button" class="main-btn help-start" id="helpStart">開始練習 →</button>
 </dialog>
 </body>
