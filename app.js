@@ -479,7 +479,7 @@ function currentPresentation(){const q=state.current; if(!q)return null;
   if(state.mode==='syllables'){
     const c=CONSONANTS.find(x=>x.index===q.l);const v=VOWELS.find(x=>x.index===q.v);const f=FINAL_MAP[q.t];
     const combination=(c?.ko||'')+' + '+(v?.ko||'')+(f?' + '+f[0]:'')+' = '+q.ko;
-    return {ko:q.ko,roman:syllableRoman(q),pronunciation:f?'最後的 '+f[0]+' 是받침（收尾子音）。':'將兩個字母排在一個音節方塊中。',word:q.word,composition:combination,note:'這是單一音節的入門參考讀法；放進完整單字後，可能發生連音或音變。',speech:q.ko};
+    return {ko:q.ko,roman:syllableRoman(q),pronunciation:f?'收尾子音 '+f[0]+'（받침）':'子音 ＋ 母音',word:q.word,composition:combination,note:'這是單一音節的入門參考讀法；放進完整單字後，可能發生連音或音變。',speech:q.ko};
   }
 }
 function render(){
@@ -656,7 +656,7 @@ function initialize(){
   $('focusThis').addEventListener('click',()=>{
     selectSound(soundForCard(),state.current.ko);
     $('soundCard').focus({preventScroll:true});
-    $('wordFilters').scrollIntoView({block:'nearest'});
+    document.querySelector('.topbar')?.scrollIntoView({block:'nearest'});
   });
   $('relatedAudio').addEventListener('click',()=>speakKorean(relatedWord().ko));
   $('soundCard').addEventListener('click',toggleSoundAnswer);

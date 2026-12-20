@@ -22,7 +22,7 @@ function setup(hash='#words',saved={}){
   const dom=new Map(Array.from(file('index.html').matchAll(/ id="([^"]+)"/g),m=>[m[1],new Element(m[1])]));
   const document={
     getElementById:id=>dom.get(id),createElement:tag=>new Element(tag),
-    querySelectorAll:()=>[],addEventListener(){}
+    querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}
   };
   const played=[];
   const audio={
