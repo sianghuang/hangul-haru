@@ -6,49 +6,51 @@
   <meta name="theme-color" content="#f7f5f0">
   <meta name="description" content="韓國旅行韓文速查：實用情境句、繁體中文、羅馬拼音、逐詞與整句發音，以及漢字數字和固有數字。">
   <title>韓國旅行速查 · 한글하루</title>
-  <link rel="stylesheet" href="./travel.css?v=20261026-syllables">
+  <link rel="stylesheet" href="../guides.css?v=guide1">
+  <link rel="stylesheet" href="./travel.css?v=guide1">
+  <script defer src="../guides.js?v=guide1"></script>
+  <script defer src="../travel/syllables.js"></script>
   <script defer src="./phrases.js"></script>
-  <script defer src="./syllables.js"></script>
-  <script defer src="./travel.js?v=20261026-syllables"></script>
+  <script defer src="./travel.js?v=guide1"></script>
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="../" aria-label="返回韓文練習首頁"><span class="seal" aria-hidden="true">ㅎ</span><span><strong>한글하루</strong><small>HANGUL HARU</small></span></a>
-      <a class="back-link" href="../"><span aria-hidden="true">←</span> 返回練習</a>
+      <a class="brand" href="../" aria-label="返回韓文練習首頁"><span class="seal" aria-hidden="true">ㅎ</span><span><strong lang="ko">한글하루</strong><small>HANGUL HARU</small></span></a>
+      <nav aria-label="站內導覽"><a href="../">練習首頁</a><a href="../drama/">韓劇情話</a></nav>
     </header>
-    <main class="main" id="main">
-      <div class="intro">
-        <span class="eyebrow">KOREA POCKET GUIDE</span>
-        <h1>韓國旅行，<em>一頁就夠。</em></h1>
-        <p>不用背完整課本。找一句、點詞聽，或播放整句給當地人聽。</p>
-        <div class="guide-hint"><span class="hint-dot" aria-hidden="true"></span>韓文字塊與拼音一一對齊，點詞語聽發音 <span aria-hidden="true">·</span> 點「整句播放」直接開口</div>
-        <a href="../drama/" class="drama-discovery">♡ 也看看韓劇的深情台詞 <span aria-hidden="true">↗</span></a>
+    <main>
+      <div class="page-heading">
+        <h1>旅行速查</h1>
+        <button class="page-action" id="numbersBtn" aria-pressed="false"><span aria-hidden="true">₩</span> 數字換算</button>
       </div>
       <div class="tools" id="tools">
-        <label class="search-field" for="phraseSearch">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.75" cy="10.75" r="6.75"/><path d="m16 16 5 5"/></svg>
-          <input id="phraseSearch" type="search" placeholder="搜尋中文、韓文、羅馬拼音" autocomplete="off" aria-label="搜尋常用韓文句子">
+        <label class="search" for="phraseSearch">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input id="phraseSearch" type="search" enterkeyhint="search" placeholder="搜尋中文、韓文或拼音" autocomplete="off" aria-label="搜尋中文、韓文或拼音">
         </label>
-        <nav class="categories" aria-label="旅遊情境分類" id="categoryNav"></nav>
+        <nav class="filters" aria-label="篩選">
+          <div id="categoryNav"></div>
+        </nav>
       </div>
-      <p id="resultsSummary" class="results-summary" role="status" aria-live="polite"></p>
+      <div class="summary" id="summary">
+        <span id="resultsSummary" role="status"></span>
+        <span>點詞聽發音</span>
+        <button id="toggleRoman" aria-pressed="true">顯示拼音</button>
+      </div>
       <div id="phrasesView"></div>
       <div id="numbersView" hidden>
-        <div class="numbers-intro">
-          <h2>數字怎麼說？</h2>
-          <p><strong>漢字數字</strong>用在價格、日期、分鐘、電話；<strong>固有數字</strong>用在人數、數量、年齡、幾點鐘。</p>
-        </div>
         <div class="number-panel">
           <div class="number-switch" role="group" aria-label="韓語數字系統">
             <button type="button" id="sinoMode" class="is-current" aria-pressed="true">漢字數字 <small>일 · 이 · 삼</small></button>
             <button type="button" id="nativeMode" aria-pressed="false">固有數字 <small>하나 · 둘 · 셋</small></button>
           </div>
+          <p id="numberTip"></p>
           <div class="number-form">
             <label for="numberInput">輸入數字 <span id="numberRange">0–99,999,999</span></label>
             <input id="numberInput" type="text" inputmode="numeric" value="12000" maxlength="10" placeholder="輸入數字" spellcheck="false">
             <div class="counter-wrap" id="counterWrap" hidden>
-              <label for="counterSelect">接在數字後面的量詞</label>
+              <label for="counterSelect">量詞</label>
               <select id="counterSelect">
                 <option value="">單獨念數字</option>
                 <option value="명">명 · 人</option>
@@ -62,18 +64,28 @@
           <div id="numberResult" class="number-result" aria-live="polite"></div>
         </div>
         <section class="number-reference">
-          <div class="section-heading"><h3 id="numberReferenceTitle">漢字數字速查</h3><small>點任一個數字即可聽發音</small></div>
+          <div class="section-heading"><h3 id="numberReferenceTitle">漢字數字速查</h3><small>點數字聽發音</small></div>
           <div id="numberGrid" class="number-grid"></div>
         </section>
         <section class="number-examples">
-          <div class="section-heading"><h3>韓國人會這樣說</h3><small>實際使用情境</small></div>
+          <div class="section-heading"><h3>常用說法</h3></div>
           <div id="numberExamples" class="phrase-grid"></div>
         </section>
         <p class="numbers-note">羅馬拼音是輔助讀法，遇到連音、音變或複合數字時，請以韓文語音為準。固有數字主要用於 1–99。</p>
       </div>
     </main>
-    <footer><span>한글하루 · 隨身韓文速查</span><a href="../">繼續練習韓文字母 →</a></footer>
+    <footer><a href="../">← 回到練習首頁</a><a href="../drama/">韓劇情話</a></footer>
   </div>
-  <div id="audioNotice" class="audio-notice" role="status" hidden>此瀏覽器不支援語音播放，請試用支援韓語語音的瀏覽器或安裝韓語語音。</div>
+  <dialog id="reader" aria-labelledby="readerZh">
+    <form method="dialog"><button aria-label="關閉大字模式" autofocus>×</button></form>
+    <p id="readerKo" lang="ko"></p>
+    <p id="readerZh"></p>
+    <div class="actions">
+      <button class="play" id="readerPlay">整句播放</button>
+      <button id="readerCopy">複製韓文</button>
+    </div>
+    <p id="readerNotice" role="status"></p>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>

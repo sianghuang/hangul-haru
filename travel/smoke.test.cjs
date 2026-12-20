@@ -35,6 +35,7 @@ function setup(){
     setItem(k,v){storage.set(k,v)}
   };
   const sandbox={window:win,document,localStorage,console};
+  vm.runInNewContext(source('../guides.js'),sandbox);
   vm.runInNewContext(source('travel.js')+'\nthis.testApi={sinoNumber,nativeNumber,state,render};',sandbox);
   return {api:sandbox.testApi,window:win,document,storage,elements};
 }
@@ -82,7 +83,10 @@ test('Native Korean uses shortened forms before counters',()=>{
 
 test('Travel page renders categories, supports search and saves favorites',()=>{
   const {api,document,storage}=setup();
-  assert.equal(document.getElementById('categoryNav').children.length,14);
+  const nav=document.getElementById('categoryNav').children;
+  assert.deepEqual(nav.slice(0,3).map(b=>b.textContent),['全部','收藏','緊急']);
+  assert.equal(nav[3].children.length,11);
+  assert.equal(typeof document.getElementById('numbersBtn').events.click,'function');
   assert.equal(document.getElementById('phrasesView').children.length,11);
   const section=document.getElementById('phrasesView').children[0];
   const firstCard=section.children[1].children[0];
@@ -149,4 +153,35 @@ test('Korean syllable + reading columns render without changing word playback',(
   assert.equal(units[1].children[1].textContent,'nyeong');
   assert.ok(typeof wordButton.events.click==='function','Word-level speech still works');
   assert.ok(typeof firstCard.children[2].children[0].events.click==='function','Sentence-level speech still works');
+});
+
+test('Search, emergency shortcut, reader and in-session number values',()=>{
+  const {api,document}=setup();
+  const el=id=>document.getElementById(id);
+  const click=id=>el(id).events.click();
+  el('phraseSearch').events.input({target:{value:'An Nyeong ha se yo'}});
+  const card=el('phrasesView').children[0].children[1].children[0];
+  el('reader').showModal=()=>{el('reader').open=true};
+  card.children[2].children[2].events.click();
+  assert.equal(el('readerKo').textContent,'안녕하세요.');
+  assert.equal(el('readerZh').textContent,'您好／你好');
+  click('numbersBtn');
+  el('numberInput').value='98,765';
+  click('nativeMode');
+  assert.equal(el('numberInput').value,'3');
+  el('numberInput').value='20';
+  click('sinoMode');
+  assert.equal(el('numberInput').value,'98,765');
+  click('nativeMode');
+  assert.equal(el('numberInput').value,'20');
+  click('numbersBtn');
+  assert.equal(el('phraseSearch').value,'An Nyeong ha se yo');
+  el('categoryNav').children[2].events.click();
+  assert.equal(api.state.category,'emergency');
+  assert.equal(el('phraseSearch').value,'');
+  assert.equal(el('phrasesView').children.length,1);
+  const picker=el('categoryNav').children[3];
+  picker.value='food';
+  picker.events.change();
+  assert.equal(api.state.category,'food');
 });
