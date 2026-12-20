@@ -93,8 +93,7 @@ footer { border-top:1px solid var(--line); color:var(--muted); margin-top:26px; 
 body:has(dialog[open]) { overflow:hidden }
 dialog { color:var(--ink); background:var(--paper); border:none; border-radius:22px; padding:16px 22px; width:min(94%,680px); text-align:center }
 dialog::backdrop { background:#17291f99 }
-dialog form { text-align:right }
-dialog form button { width:44px; height:44px; font-size:28px; background:var(--tint) }
+#closeReader { display:block; margin-left:auto; width:44px; height:44px; font-size:28px; background:var(--tint) }
 #readerKo { font-size:clamp(36px,11vw,68px); line-height:1.45; font-weight:700; word-break:keep-all; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; margin:20px 0 }
 #readerZh { font-size:18px; margin:16px 0 30px; color:var(--muted) }
 #readerNotice { font-size:14px; margin-top:10px }
@@ -137,3 +136,12 @@ dialog form button { width:44px; height:44px; font-size:28px; background:var(--t
   .syllable-ko { font-size:22px }
 }
 @media (max-height:450px) { .tools { position:static } }
+
+@media (max-height:600px) and (max-width:420px) {
+  .topbar { min-height:49px }
+  .page-heading { padding:5px 0 0 }
+  .tools { padding:5px 0 6px; gap:6px }
+  .summary { min-height:43px }
+  .section-heading { margin:0 0 7px }
+  .speech-line,.word-line { margin:8px 0 10px }
+}

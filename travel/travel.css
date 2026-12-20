@@ -25,3 +25,9 @@
   .number-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .number-panel { padding:10px }
 }
+
+@media (max-width:360px) {
+  .converted-reading .aligned-word { gap:2px }
+  .converted-reading .syllable-unit { min-width:22px }
+  .converted-reading .syllable-roman { font-size:13px }
+}

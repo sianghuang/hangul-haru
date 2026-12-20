@@ -165,6 +165,9 @@ test('Search, emergency shortcut, reader and in-session number values',()=>{
   card.children[2].children[2].events.click();
   assert.equal(el('readerKo').textContent,'안녕하세요.');
   assert.equal(el('readerZh').textContent,'您好／你好');
+  el('reader').close=()=>{el('reader').open=false};
+  click('closeReader');
+  assert.equal(el('reader').open,false);
   click('numbersBtn');
   el('numberInput').value='98,765';
   click('nativeMode');

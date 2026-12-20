@@ -43,7 +43,9 @@
     const card = text('article','quote-card');
     const head = text('div','quote-head');
     const type = text('span','quote-source',item.verified?'劇中原句':'原創韓劇風');
-    head.append(type,favorite(item.id,item.zh));
+    const info = text('div','attribution');
+    info.append(type);
+    head.append(info,favorite(item.id,item.zh));
     card.append(head,text('p','chinese',item.zh),pairedWords(item));
     if (item.verified && item.source) {
       const link = text('a','source-link',item.drama+' ↗');
@@ -51,7 +53,7 @@
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.setAttribute('aria-label','查看《'+item.drama+'》台詞參考來源');
-      card.append(link);
+      info.append(link);
     }
     card.append(Guide.actions(item.ko,item.zh,false));
     return card;

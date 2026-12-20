@@ -130,13 +130,13 @@ test('Audio buttons speak single syllable, entire word, and sentence independent
   const card=elements.get('sections').children[0].children[1].children[0];
   card.children[2].children[0].events.click();
   assert.equal(audio[0],'너와');
-  card.children[4].children[0].events.click();
+  card.children[3].children[0].events.click();
   assert.equal(audio[1],'너와 함께한 시간 모두 눈부셨다');
   elements.get('byLetter').events.click();
   const updated=elements.get('sections').children[0].children[1].children[0];
   updated.children[2].children[0].children[0].events.click();
   assert.equal(audio[2],'너');
-  updated.children[4].children[1].events.click();
+  updated.children[3].children[1].events.click();
   assert.equal(audio[3],audio[1]);
 });
 
@@ -149,7 +149,7 @@ test('Draws stay within filters, avoid immediate repeats and return to the same 
     assert.equal(countCards(el('sections')),0);
     assert.equal(countCards(el('featured')),1);
     const card=el('featured').children[1];
-    assert.equal(card.children[0].children[0].textContent,'劇中原句');
+    assert.equal(card.children[0].children[0].children[0].textContent,'劇中原句');
     return card.children[1].textContent;
   };
   let previous=draw();

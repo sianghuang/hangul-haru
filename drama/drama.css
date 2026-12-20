@@ -7,7 +7,8 @@ h1,.chinese { color:#482e3a }
 .quote-source { font-size:13px; font-weight:650; color:var(--primary); letter-spacing:.06em }
 .quote-source:before { content:'“'; display:inline-block; font:700 29px/0 Georgia,serif; vertical-align:-.25em; margin-right:5px }
 .chinese { margin-top:6px }
-.source-link { display:flex; align-items:center; align-self:flex-start; min-height:40px; margin:-10px 0 8px; color:var(--muted); font-size:14px }
+.attribution { display:flex; align-items:center; flex-wrap:wrap; gap:0 12px }
+.source-link { display:flex; align-items:center; min-height:40px; margin:-5px 0; color:var(--muted); font-size:13px }
 .feature-heading { color:var(--primary); margin-bottom:5px }
 .back { font-size:14px; min-height:40px; padding:0 8px; font-weight:600 }
 #featured { max-width:640px; margin:auto }
@@ -17,4 +18,10 @@ h1,.chinese { color:#482e3a }
 @media (max-width:360px) {
   .tap-mode button { padding:0 8px }
   .filters { grid-template-columns:1fr 1fr 1.95fr 1.95fr }
+}
+
+@media (max-width:360px) {
+  .speech-line { column-gap:7px }
+  .word-token { padding-inline:4px; gap:3px }
+  .word-token .syllable-unit { min-width:24px }
 }

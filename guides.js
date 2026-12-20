@@ -74,6 +74,7 @@ const Guide = (() => {
       notice('請長按上方韓文複製');
     }
   }
+  $('closeReader').addEventListener('click', () => $('reader').close());
   $('readerPlay').addEventListener('click', () => speak($('readerKo').textContent));
   $('readerCopy').addEventListener('click', () => copy($('readerKo').textContent, $('readerZh').textContent));
   $('toggleRoman').addEventListener('click', () => {
