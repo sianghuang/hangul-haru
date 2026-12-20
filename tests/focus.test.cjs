@@ -5,10 +5,14 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 
-function setup(hash='#focus'){
+function setup(hash='#words',saved={}){
   const file=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
   class Element{
-    constructor(tag){this.tag=tag;this.events={};this.style={};this.classList={toggle(){}}}
+    constructor(tag){this.id=tag;this.tag=tag;this.events={};this.style={};this.classList={toggle(){}}}
+    focus(){this.focused=true}
+    scrollIntoView(){}
+    close(){this.open=false}
+    showModal(){this.open=true}
     addEventListener(event,fn){this.events[event]=fn}
     fire(event){this.events[event]({target:this})}
     append(...children){(this.children??=[]).push(...children)}
@@ -26,9 +30,9 @@ function setup(hash='#focus'){
     SpeechSynthesisUtterance:class{constructor(text){this.text=text}}
   };
   const window={...audio,location:{hash},addEventListener(){}};
-  const ctx={document,window,...audio,localStorage:{getItem(){},setItem(){}}};
+  const ctx={document,window,...audio,localStorage:{getItem(){return JSON.stringify(saved)},setItem(){}}};
   vm.runInNewContext(file('travel/syllables.js'),ctx);
-  vm.runInNewContext(file('app.js')+'\nthis.api={$,state,sounds,SOUND_WORDS,selectSound,changeMode,takeQuestion,resetDeck,wordSyllables};',ctx);
+  vm.runInNewContext(file('app.js')+'\nthis.api={$,state,sounds,SOUND_WORDS,selectSound,changeMode,takeQuestion,resetDeck,wordSyllables,filters,showSounds,makeSyllablePool,isRandom};',ctx);
   return {...ctx.api,played};
 }
 
@@ -54,7 +58,7 @@ test('all targets have several distinct matching words, including advanced sound
 test('all targets cycle without omissions or consecutive duplicates in both orders',()=>{
   const {sounds,selectSound,state,takeQuestion}=setup();
   for(const random of [false,true]){
-    state.settings.random=random;
+    state.settings.wordRandom=random;
     for(const [type,entries] of Object.entries(sounds))for(const entry of entries){
       selectSound(type,entry.ko);
       for(let round=0;round<3;round++){
@@ -72,11 +76,12 @@ test('all targets cycle without omissions or consecutive duplicates in both orde
 });
 
 test('selecting a syllable highlights only exact matches and next hides the answer',()=>{
-  const {$,state,played}=setup();
-  $('soundType').value='syllable';
-  $('soundType').fire('change');
-  $('soundTarget').value='가';
-  $('soundTarget').fire('change');
+  const {$,state,played,showSounds}=setup();
+  $('chooseSound').fire('click');
+  assert.equal($('soundDialog').open,true);
+  showSounds('syllable');
+  $('soundGrid').children.find(b=>b.children[0].textContent==='가').fire('click');
+  assert.equal($('soundDialog').open,false);
   assert.ok(state.deck.some(w=>w.ko==='가방'));
   assert.ok(state.deck.some(w=>w.ko==='휴가'));
   assert.ok(state.deck.every(w=>w.ko.includes('가')));
@@ -108,15 +113,18 @@ test('normal landing and letter shortcut keep separate progress and settings',()
   changeMode('letters','ㄱ');
   $('mainBtn').fire('click');
   $('focusThis').fire('click');
-  assert.equal(state.mode,'focus');
-  assert.equal($('soundTarget').value,'ㄱ');
+  assert.equal(state.mode,'words');
+  assert.match($('chooseSound').textContent,/初聲 ㄱ/);
   $('soundCard').fire('click');
   assert.equal($('seenCount').textContent,1);
   selectSound('final','ㄱ');
   assert.equal($('seenCount').textContent,0);
   changeMode('letters');
   assert.equal($('seenCount').textContent,1);
-  assert.equal($('focusFilters').hidden,true);
+  assert.equal($('wordFilters').hidden,true);
+  assert.equal(state.current.ko,'ㄱ');
+  assert.equal(state.revealed,true);
+  assert.equal(state.todayCount,2);
 });
 
 test('every word preserves its spelling and romanization with one reading per Korean block',()=>{
@@ -136,11 +144,11 @@ test('word, related vocabulary and focused practice show spaced readings without
   for(const [ko,rr] of [['안녕하세요','an nyeong ha se yo'],['감사합니다','gam sa ham ni da'],
     ['맛있어요','ma si sseo yo'],['잘 자요','jal   ja yo']]){
     changeMode('words',ko);
-    $('mainBtn').fire('click');
-    assert.equal(row('wordKo'),ko);
-    assert.equal(row('wordRoman'),rr);
-    assert.equal(row('vocabRoman').trim().split(/ +/).length,row('vocabKo').replaceAll(' ','').length);
-    $('audioBtn').fire('click');
+    $('soundCard').fire('click');
+    assert.equal(row('soundWord'),ko);
+    assert.equal(row('soundRoman'),rr);
+    assert.equal(row('relatedRoman').trim().split(/ +/).length,row('relatedKo').replaceAll(' ','').length);
+    $('soundAudio').fire('click');
     assert.equal(played.at(-1).text,ko);
   }
   selectSound('syllable','가');
@@ -152,6 +160,69 @@ test('word, related vocabulary and focused practice show spaced readings without
   assert.equal($('soundRoman').hidden,true);
   changeMode('letters','ㅏ');
   $('mainBtn').fire('click');
-  assert.equal($('wordReading').hidden,true);
+  assert.equal($('soundCard').hidden,true);
   assert.equal($('roman').textContent,'a');
+});
+
+test('full word deck is default even with legacy range, theme and order settings',()=>{
+  const {$,state,SOUND_WORDS,isRandom,filters,changeMode,takeQuestion}=setup('',{
+    settings:{wordTheme:'travel',random:false},seen:{'focus:onset:ㄱ:가방':true,'words:가방':true,'focus:vowel:ㅣ:김치':true}
+  });
+  changeMode('words');
+  assert.equal(state.deck.length,SOUND_WORDS.length);
+  assert.ok(state.deck.length>=202);
+  assert.equal(isRandom(),true);
+  assert.equal(filters.target,null);
+  assert.equal($('seenCount').textContent,2);
+  const seen=new Set([state.current.ko]);
+  for(let i=1;i<SOUND_WORDS.length;i++)seen.add(takeQuestion().ko);
+  assert.equal(seen.size,SOUND_WORDS.length);
+  const categories=new Set();
+  for(const theme of ['daily','food','travel','greeting']){
+    $('wordTheme').value=theme;
+    $('wordTheme').fire('change');
+    assert.ok(state.deck.length>1);
+    for(const w of state.deck){assert.equal(w.cat,theme);categories.add(w.ko)}
+  }
+  assert.equal(categories.size,SOUND_WORDS.length);
+});
+
+test('every lesson syllable links to multiple on-target words and returns to the same card',()=>{
+  const {$,state,filters,changeMode,makeSyllablePool,sounds}=setup('');
+  Object.assign(state.settings,{advancedVowels:true,tenseConsonants:true,withBatchim:true});
+  const lesson=makeSyllablePool();
+  for(const q of lesson){
+    const match=sounds.syllable.find(s=>s.ko===q.ko);
+    assert.ok(match&&match.words.length>1,q.ko);
+  }
+  changeMode('syllables','네');
+  $('mainBtn').fire('click');
+  const original=state.deck;
+  $('focusThis').fire('click');
+  assert.equal(filters.type,'syllable');
+  assert.ok(state.deck.every(w=>w.ko.includes('네')));
+  assert.equal($('clearSound').hidden,false);
+  $('clearSound').fire('click');
+  assert.equal(filters.target,null);
+  assert.equal($('wordTheme').value,'all');
+  assert.ok(state.deck.length>200);
+  changeMode('syllables');
+  assert.equal(state.deck,original);
+  assert.equal(state.current.ko,'네');
+  assert.equal(state.revealed,true);
+  assert.equal(state.index,1);
+});
+
+test('legacy focus link works inside words and picker cancellation preserves current word',()=>{
+  const {$,state,filters}=setup('#focus');
+  assert.equal(state.mode,'words');
+  assert.equal(filters.target.ko,'ㄱ');
+  const word=state.current;
+  $('chooseSound').fire('click');
+  $('soundClose').fire('click');
+  assert.equal(state.current,word);
+  $('soundCard').fire('click');
+  $('clearSound').fire('click');
+  assert.equal($('seenCount').textContent,1);
+  assert.ok($('soundWord').children.every(el=>el.tag!=='mark'));
 });

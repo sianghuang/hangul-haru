@@ -4,29 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f5f0">
-  <meta name="description" content="韓文從零開始：24 個基本字母、拼音節、常用單字，搭配盲看與真人式韓語語音合成練習。">
+  <meta name="description" content="練習韓文字母、拼音節與常用單字，支援逐字拼音、指定音節和韓語朗讀。">
   <title>한글하루 · 韓文入門練習</title>
-  <link rel="stylesheet" href="./style.css?v=reading1">
-  <script defer src="./travel/syllables.js?v=reading1"></script>
-  <script defer src="./app.js?v=reading1"></script>
+  <link rel="stylesheet" href="./style.css?v=practice3">
+  <script defer src="./travel/syllables.js?v=practice3"></script>
+  <script defer src="./app.js?v=practice3"></script>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
     <a class="brand" href="./" aria-label="韓文練習首頁"><span class="seal" aria-hidden="true">ㅎ</span><span><strong>한글하루</strong><small>HANGUL HARU</small></span></a>
     <div class="top-actions">
-      <a class="travel-link" href="./travel/" title="韓國旅行常用句速查" aria-label="開啟韓國旅行速查表">旅行 <span aria-hidden="true">↗</span></a>
       <button type="button" class="icon-btn" id="helpBtn" aria-label="學習說明" title="學習說明">?</button>
       <div class="setting-wrap" id="settingWrap">
-        <button type="button" class="icon-btn" id="settingBtn" aria-expanded="false" aria-controls="settings" aria-label="練習設定" title="設定">⚙</button>
+        <button type="button" class="icon-btn" id="settingBtn" aria-expanded="false" aria-controls="settings" aria-label="練習設定" title="設定">⚙︎</button>
         <section id="settings" class="settings" hidden>
           <div class="settings-title"><strong>練習設定</strong><button type="button" id="closeSettings" class="close-text">關閉 ×</button></div>
-          <label class="row-setting">字母範圍<select id="letterFilter"><option value="all">全部基本字母</option><option value="vowel">只練母音</option><option value="consonant">只練子音</option></select></label>
-          <label class="tick"><input id="advancedVowels" type="checkbox"> 加入延伸母音（11）</label>
-          <label class="tick"><input id="tenseConsonants" type="checkbox"> 加入緊音子音（5）</label>
-          <label class="tick"><input id="withBatchim" type="checkbox"> 拼音節加入收尾子音</label>
-          <hr>
-          <label class="row-setting">單字分類<select id="wordTheme"><option value="all">全部</option><option value="daily">日常</option><option value="food">美食</option><option value="travel">旅遊</option><option value="greeting">問候</option></select></label>
+          <div id="letterSettings">
+            <label class="row-setting" id="letterRange">字母範圍<select id="letterFilter"><option value="all">子音與母音</option><option value="vowel">只練母音</option><option value="consonant">只練子音</option></select></label>
+            <label class="tick"><input id="advancedVowels" type="checkbox"> 加入延伸母音（11）</label>
+            <label class="tick"><input id="tenseConsonants" type="checkbox"> 加入緊音子音（5）</label>
+            <label class="tick" id="finalSetting"><input id="withBatchim" type="checkbox"> 加入收尾子音</label>
+            <hr>
+          </div>
           <label class="tick"><input id="blind" type="checkbox" checked> 盲看模式</label>
           <label class="tick"><input id="random" type="checkbox" checked> 隨機抽題</label>
           <label class="tick"><input id="autoplay" type="checkbox"> 揭曉自動播放讀音</label>
@@ -36,30 +36,22 @@
   </header>
 
   <main class="practice">
-    <div class="intro">
-      <h1>每天一點，<em>讀懂韓文。</em></h1>
-      <p>先自己念，再揭曉。從字母一路練到單字。</p>
-      <a class="drama-home-link" href="./drama/">♡ 韓劇情話 <span aria-hidden="true">↗</span></a>
+    <div class="tabs" role="group" aria-label="練習模式">
+      <button type="button" class="tab active" aria-pressed="true" data-mode="letters">字母</button>
+      <button type="button" class="tab" aria-pressed="false" data-mode="syllables">拼音節</button>
+      <button type="button" class="tab" aria-pressed="false" data-mode="words">單字</button>
     </div>
-    <div class="tabs" role="tablist" aria-label="練習階段">
-      <button type="button" class="tab active" role="tab" aria-selected="true" data-mode="letters"><small>01</small><span>字母</span></button>
-      <button type="button" class="tab" role="tab" aria-selected="false" data-mode="syllables"><small>02</small><span>拼音節</span></button>
-      <button type="button" class="tab" role="tab" aria-selected="false" data-mode="words"><small>03</small><span>單字</span></button>
-      <button type="button" class="tab" role="tab" aria-selected="false" data-mode="focus"><small>04</small><span>單音特訓</span></button>
-    </div>
-
-    <div id="focusFilters" hidden>
-      <select id="soundType" aria-label="練習類型">
-        <option value="onset">初聲子音</option>
-        <option value="vowel">母音</option>
-        <option value="final">收尾子音</option>
-        <option value="syllable">完整音節</option>
+    <div id="wordFilters" hidden>
+      <select id="wordTheme" aria-label="單字分類">
+        <option value="all">全部單字</option><option value="daily">日常</option>
+        <option value="food">美食</option><option value="travel">旅遊</option><option value="greeting">問候</option>
       </select>
-      <select id="soundTarget" aria-label="指定練習的音"></select>
+      <button type="button" id="clearSound" hidden>← 全部單字</button>
+      <button type="button" id="chooseSound" aria-haspopup="dialog" aria-controls="soundDialog">選音練習</button>
     </div>
     <article class="flashcard" id="card" aria-label="韓文練習卡片">
       <div class="card-label">
-        <span id="cardCount" aria-label="練習題進度">尚未開始</span>
+        <span id="cardCount" aria-label="練習題進度">共 24 個字母</span>
         <label class="tick" id="readNextLabel" hidden><input type="checkbox" id="readNext"> 換字自動唸</label>
         <button id="chartOpen" type="button" class="lookup-btn" aria-haspopup="dialog" aria-controls="chartDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="3.25" y="13.5" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="13.5" width="7.25" height="7.25" rx="1.25"/></svg><span>字母表</span></button>
       </div>
@@ -68,30 +60,29 @@
           <span id="soundWord" lang="ko" aria-live="polite" aria-atomic="true"></span>
           <span id="soundRoman" hidden></span>
         </span>
-        <span id="soundHint">點一下看拼音和中文</span>
+        <span id="soundHint">點單字看拼音和中文</span>
         <span id="soundAnswer" hidden><strong id="soundZh"></strong></span>
       </button>
       <div id="question" class="question-area">
-        <div class="circle"><div lang="ko" id="glyph" class="glyph">?</div></div>
-        <p id="questionPrompt">準備好了嗎？</p>
-        <span id="hint" class="hint" hidden></span>
+        <div id="preview" lang="ko" aria-hidden="true"><span>ㄱ</span><span>ㅎ</span><span>ㅏ</span></div>
+        <div lang="ko" id="glyph" aria-live="polite" class="glyph" hidden></div>
+        <p id="questionPrompt">先試著念，再揭曉答案</p>
       </div>
       <div id="answer" class="answer" hidden>
         <div class="answer-head">
-          <div id="wordReading" class="reading" hidden>
-            <span lang="ko" id="wordKo"></span>
-            <span id="wordRoman"></span>
-          </div>
           <div lang="ko" id="answerGlyph" class="answer-glyph"></div>
           <div class="answer-details">
             <strong id="roman" class="roman"></strong>
             <p id="pronunciation" class="pronunciation"></p>
-            <button type="button" id="audioBtn" class="audio-btn">♫ 聽發音</button>
+            <button type="button" id="audioBtn" class="audio-btn">聽發音</button>
           </div>
         </div>
         <div class="composition" id="composition" hidden><small>拆解</small><strong id="compositionText" lang="ko"></strong></div>
         <div class="vocab">
-          <div class="vocab-title" id="vocabHeading">例字</div>
+          <div class="example-head">
+            <span>例字</span>
+            <button type="button" id="focusThis" hidden></button>
+          </div>
           <div class="vocab-row">
             <div class="vocab-text">
               <div class="reading">
@@ -100,15 +91,14 @@
               </div>
               <strong id="vocabZh" class="vocab-zh"></strong>
             </div>
-            <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">♫ <span>聽單字</span></button>
+            <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">聽單字</button>
           </div>
         </div>
-        <button type="button" id="focusThis" hidden></button>
-        <p class="note" id="note" hidden></p>
+
       </div>
     </article>
     <div class="controls">
-      <button type="button" id="soundAudio" class="audio-btn" hidden>♫ 聽單字</button>
+      <button type="button" id="soundAudio" class="audio-btn" hidden>聽單字</button>
       <button type="button" id="mainBtn" class="main-btn">開始練習 <span>→</span></button>
       <button type="button" id="skipBtn" class="skip-btn" hidden><span>略過</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12h12m-5.25-5.25L15.5 12l-5.25 5.25M20 5v14"/></svg></button>
     </div>
@@ -117,11 +107,40 @@
       <span>已看 <strong id="seenCount">0</strong><span id="totalCount">/24</span></span>
       <div class="progress" role="progressbar" aria-label="本階段練習進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack"><div id="progressBar"></div></div>
     </div>
-    <p id="focusNote" hidden>標色依韓文拼寫，實際讀音可能因連音或音變而不同。</p>
+    <details id="related" hidden>
+      <summary>延伸單字</summary>
+      <div class="vocab-row">
+        <div class="vocab-text">
+          <div class="reading"><span id="relatedKo" class="vocab-ko" lang="ko"></span><span id="relatedRoman" class="vocab-roman"></span></div>
+          <strong id="relatedZh" class="vocab-zh"></strong>
+        </div>
+        <button type="button" class="audio-btn" id="relatedAudio">聽單字</button>
+      </div>
+    </details>
     <p class="shortcuts" id="shortcuts" hidden>鍵盤 <kbd>Space</kbd> 揭曉／下一題 · <kbd>→</kbd> 略過</p>
   </main>
-  <footer><span>한글하루 · 每天一點韓文</span><a href="https://github.com/sianghuang/hangul-haru" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+  <footer>
+    <nav aria-label="會話練習">
+      <a href="./travel/">旅行速查 <span aria-hidden="true">↗</span></a>
+      <a href="./drama/">韓劇情話 <span aria-hidden="true">↗</span></a>
+    </nav>
+    <a href="https://github.com/sianghuang/hangul-haru" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
 </div>
+
+<dialog id="soundDialog" class="chart-dialog" aria-labelledby="soundTitle">
+  <div class="chart-header">
+    <div><h2 id="soundTitle">選音練習</h2><p>選一個音，練習拼寫中含有這個音的單字。連音或音變會影響實際讀音。</p></div>
+    <button type="button" class="dialog-close" id="soundClose" aria-label="關閉選音">×</button>
+  </div>
+  <div id="soundTypes" role="group" aria-label="選音類型">
+    <button type="button" data-type="onset">初聲</button>
+    <button type="button" data-type="vowel">母音</button>
+    <button type="button" data-type="final">收尾</button>
+    <button type="button" data-type="syllable">音節</button>
+  </div>
+  <div id="soundGrid" class="chart-grid"></div>
+</dialog>
 
 <dialog id="chartDialog" class="chart-dialog" aria-labelledby="chartTitle">
   <div class="chart-header"><div><h2 id="chartTitle">完整字母表</h2><p>40 個韓文字母全部顯示 · 點灰色字母可加入練習 · <span class="seen-guide">綠色代表已看過</span></p></div><button type="button" id="chartClose" class="dialog-close" aria-label="關閉字母表">×</button></div>
@@ -134,8 +153,9 @@
   <div class="help-demo" lang="ko"><span>ㄱ</span><i>＋</i><span>ㅏ</span><i>＝</i><strong>가</strong></div>
   <p>韓文先用子音和母音組成音節，再把音節串成單字。母音開頭時會用不發聲的 ㅇ 佔位，例如 아。</p>
   <p>依序練「字母 → 拼音節 → 單字」。羅馬拼音只是輔助，請多聽韓文發音；收尾子音和連音可能讓實際讀法不同。</p>
-  <p>「單音特訓」可指定初聲、母音、收尾或完整音節。點單字看答案，按「下一個」直接換字。特訓使用全部分類，每輪練完會自動重來。</p>
-  <button type="button" class="main-btn help-start" id="helpStart">開始練習 →</button>
+  <p>「單字」預設從全部詞庫隨機出題。點單字看拼音和中文，按「下一個」直接換字。選音練習會標出符合的字，按「全部單字」就能取消篩選。</p>
+  <p>從字母或拼音節的例字旁也能選音練習，點原本的分頁就能回到剛才那一題。</p>
+  <button type="button" class="main-btn help-start" id="helpStart">回到練習</button>
 </dialog>
 </body>
 </html>

@@ -13,6 +13,8 @@
   const OVERRIDES = {
     '감사합니다':['gam','sa','ham','ni','da'],
     '죄송합니다':['joe','song','ham','ni','da'],
+    '괜찮아':['gwaen','cha','na'],
+    '귀걸이':['gwi','geo','ri'],
     '괜찮아요':['gwaen','cha','na','yo'],
     '화장실이':['hwa','jang','si','ri'],
     '한국어':['han','gu','geo'],
