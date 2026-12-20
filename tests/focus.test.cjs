@@ -27,7 +27,8 @@ function setup(hash='#focus'){
   };
   const window={...audio,location:{hash},addEventListener(){}};
   const ctx={document,window,...audio,localStorage:{getItem(){},setItem(){}}};
-  vm.runInNewContext(file('app.js')+'\nthis.api={$,state,sounds,SOUND_WORDS,selectSound,changeMode,takeQuestion,resetDeck};',ctx);
+  vm.runInNewContext(file('travel/syllables.js'),ctx);
+  vm.runInNewContext(file('app.js')+'\nthis.api={$,state,sounds,SOUND_WORDS,selectSound,changeMode,takeQuestion,resetDeck,wordSyllables};',ctx);
   return {...ctx.api,played};
 }
 
@@ -116,4 +117,41 @@ test('normal landing and letter shortcut keep separate progress and settings',()
   changeMode('letters');
   assert.equal($('seenCount').textContent,1);
   assert.equal($('focusFilters').hidden,true);
+});
+
+test('every word preserves its spelling and romanization with one reading per Korean block',()=>{
+  const {SOUND_WORDS,wordSyllables}=setup();
+  for(const word of SOUND_WORDS){
+    const pairs=wordSyllables(word);
+    if(word.ko==='얘들아')assert.equal(pairs.map(x=>x.rr).join(' '),'yae deu ra');
+    assert.equal(pairs.map(x=>x.ko).join(''),word.ko);
+    assert.equal(pairs.map(x=>x.rr).join(''),word.rr);
+    for(const {ko,rr} of pairs)assert.match(rr,ko===' '?/^ $/:/^[a-z]+$/,word.ko);
+  }
+});
+
+test('word, related vocabulary and focused practice show spaced readings without changing speech',()=>{
+  const {$,changeMode,played,selectSound,state}=setup('');
+  const row=id=>$(id).children.map(x=>typeof x==='string'?x:x.textContent).join('');
+  for(const [ko,rr] of [['안녕하세요','an nyeong ha se yo'],['감사합니다','gam sa ham ni da'],
+    ['맛있어요','ma si sseo yo'],['잘 자요','jal   ja yo']]){
+    changeMode('words',ko);
+    $('mainBtn').fire('click');
+    assert.equal(row('wordKo'),ko);
+    assert.equal(row('wordRoman'),rr);
+    assert.equal(row('vocabRoman').trim().split(/ +/).length,row('vocabKo').replaceAll(' ','').length);
+    $('audioBtn').fire('click');
+    assert.equal(played.at(-1).text,ko);
+  }
+  selectSound('syllable','가');
+  assert.equal($('soundRoman').hidden,true);
+  $('soundCard').fire('click');
+  assert.equal($('soundRoman').hidden,false);
+  assert.equal(row('soundRoman').split(' ').length,state.current.ko.length);
+  $('mainBtn').fire('click');
+  assert.equal($('soundRoman').hidden,true);
+  changeMode('letters','ㅏ');
+  $('mainBtn').fire('click');
+  assert.equal($('wordReading').hidden,true);
+  assert.equal($('roman').textContent,'a');
 });

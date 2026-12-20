@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#f7f5f0">
   <meta name="description" content="韓文從零開始：24 個基本字母、拼音節、常用單字，搭配盲看與真人式韓語語音合成練習。">
   <title>한글하루 · 韓文入門練習</title>
-  <link rel="stylesheet" href="./style.css?v=sound1">
-  <script defer src="./app.js?v=sound1"></script>
+  <link rel="stylesheet" href="./style.css?v=reading1">
+  <script defer src="./travel/syllables.js?v=reading1"></script>
+  <script defer src="./app.js?v=reading1"></script>
 </head>
 <body>
 <div class="shell">
@@ -62,10 +63,13 @@
         <label class="tick" id="readNextLabel" hidden><input type="checkbox" id="readNext"> 換字自動唸</label>
         <button id="chartOpen" type="button" class="lookup-btn" aria-haspopup="dialog" aria-controls="chartDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="3.25" width="7.25" height="7.25" rx="1.25"/><rect x="3.25" y="13.5" width="7.25" height="7.25" rx="1.25"/><rect x="13.5" y="13.5" width="7.25" height="7.25" rx="1.25"/></svg><span>字母表</span></button>
       </div>
-      <button id="soundCard" type="button" aria-expanded="false" aria-controls="soundAnswer" hidden>
-        <span id="soundWord" lang="ko" aria-live="polite" aria-atomic="true"></span>
+      <button id="soundCard" type="button" aria-expanded="false" aria-controls="soundRoman soundAnswer" hidden>
+        <span class="reading">
+          <span id="soundWord" lang="ko" aria-live="polite" aria-atomic="true"></span>
+          <span id="soundRoman" hidden></span>
+        </span>
         <span id="soundHint">點一下看拼音和中文</span>
-        <span id="soundAnswer" hidden><span id="soundRoman"></span><strong id="soundZh"></strong></span>
+        <span id="soundAnswer" hidden><strong id="soundZh"></strong></span>
       </button>
       <div id="question" class="question-area">
         <div class="circle"><div lang="ko" id="glyph" class="glyph">?</div></div>
@@ -74,6 +78,10 @@
       </div>
       <div id="answer" class="answer" hidden>
         <div class="answer-head">
+          <div id="wordReading" class="reading" hidden>
+            <span lang="ko" id="wordKo"></span>
+            <span id="wordRoman"></span>
+          </div>
           <div lang="ko" id="answerGlyph" class="answer-glyph"></div>
           <div class="answer-details">
             <strong id="roman" class="roman"></strong>
@@ -86,8 +94,10 @@
           <div class="vocab-title" id="vocabHeading">例字</div>
           <div class="vocab-row">
             <div class="vocab-text">
-              <div id="vocabKo" lang="ko" class="vocab-ko"></div>
-              <p id="vocabRoman" class="vocab-roman"></p>
+              <div class="reading">
+                <span id="vocabKo" lang="ko" class="vocab-ko"></span>
+                <span id="vocabRoman" class="vocab-roman"></span>
+              </div>
               <strong id="vocabZh" class="vocab-zh"></strong>
             </div>
             <button type="button" id="vocabAudioBtn" class="audio-btn vocab-audio-btn" aria-label="播放例字發音">♫ <span>聽單字</span></button>

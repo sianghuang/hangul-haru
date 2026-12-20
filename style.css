@@ -47,7 +47,6 @@ dialog{color:var(--ink);border:1px solid var(--line);background:var(--paper);box
 #soundWord mark{background:var(--soft);color:#a14f36;border-radius:.16em}
 #soundAnswer,#soundHint{min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:5px}
 #soundHint,#focusNote{font-size:13px;color:#687269}
-#soundRoman{font-size:20px;color:#99523c;font-weight:600}
 #soundZh{font-size:17px}
 #soundAudio{margin:0;border-radius:10px;min-width:31%;font-size:15px}
 #focusNote{text-align:center;line-height:1.6;font-size:12px}
@@ -60,3 +59,28 @@ dialog{color:var(--ink);border:1px solid var(--line);background:var(--paper);box
   #focusFilters select{padding-inline:6px}
 }
 @media(max-width:350px){.tab span{font-size:13px}}
+
+/* Each grid column fits the wider of a Korean block and its reading. */
+.reading{
+  display:grid;grid-auto-flow:column dense;grid-auto-columns:max-content;
+  justify-content:center;align-items:center;text-align:center;gap:3px clamp(5px,1.6vw,10px)
+}
+.reading>span{display:contents}
+.reading>span:first-child>*{grid-row:1}
+.reading>span:last-child>*{grid-row:2;white-space:nowrap}
+.reading .word-break{width:.25em}
+.word-answer .answer-head{flex-direction:column;gap:8px;text-align:center}
+.word-answer .pronunciation{font-size:16px;color:var(--ink)}
+#wordKo{font-size:clamp(35px,10vw,58px);font-weight:700;line-height:1.25}
+#wordRoman,#soundRoman{font-size:clamp(16px,4.6vw,21px);color:#99523c;font-weight:600}
+#soundAnswer{min-height:30px}
+.vocab-text .reading{justify-content:start;column-gap:5px;margin-top:6px}
+.vocab-roman{color:#925139;font-size:14px}
+@media(max-width:390px){
+  .vocab-ko{font-size:25px}
+  .vocab-roman{font-size:13px}
+  .vocab-text .reading{column-gap:4px}
+}
+@media(max-width:355px){
+  .vocab-row{flex-wrap:wrap;gap:8px}
+}

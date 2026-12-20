@@ -344,19 +344,38 @@ function soundForCard(){
   if(state.mode==='letters')return state.current.type==='vowel'?'vowel':'onset';
   if(state.mode==='syllables'&&sounds.syllable.some(s=>s.ko===state.current.ko))return 'syllable';
 }
+// Use the stored whole-word reading, including sound changes. Keep word
+// breaks wider than the spaces between neighboring syllables.
+function wordSyllables(word){
+  const readings=word.rr.split(' ');
+  return word.ko.split(' ').flatMap((ko,i)=>{
+    const pairs=window.TRAVEL_SYLLABLES.align(ko,readings[i]);
+    return i?[{ko:' ',rr:' '},...pairs]:pairs;
+  });
+}
+function renderReading(koRow,rrRow,word,highlight){
+  const letters=[],readings=[];
+  for(const {ko,rr} of wordSyllables(word)){
+    const letter=document.createElement(highlight?.(ko)?'mark':'span');
+    letter.textContent=ko;
+    const reading=document.createElement('span');
+    reading.textContent=rr;
+    if(ko===' ')letter.className='word-break';
+    letters.push(letter);
+    if(readings.length)readings.push(' ');
+    readings.push(reading);
+  }
+  koRow.replaceChildren(...letters);
+  rrRow.replaceChildren(...readings);
+}
 function renderSound(){
   const {type,target}=focusState;
   const word=state.current;
-  const letters=[...word.ko].map(ch=>{
-    const span=document.createElement(matchesSound(ch,type,target)?'mark':'span');
-    span.textContent=ch;
-    return span;
-  });
-  $('soundWord').replaceChildren(...letters);
+  renderReading($('soundWord'),$('soundRoman'),word,ch=>matchesSound(ch,type,target));
   $('soundCard').setAttribute('aria-expanded',String(state.revealed));
   $('soundHint').hidden=state.revealed;
   $('soundAnswer').hidden=!state.revealed;
-  $('soundRoman').textContent=word.rr;
+  $('soundRoman').hidden=!state.revealed;
   $('soundZh').textContent=word.zh;
 }
 function toggleSoundAnswer(){
@@ -415,14 +434,20 @@ function render(){
       const p=currentPresentation();
       $('focusThis').hidden=!soundForCard();
       $('focusThis').textContent='專練含「'+p.ko+'」的單字 →';
-      $('answerGlyph').textContent=p.ko;
-      $('roman').textContent=p.roman;
+      const isWord=state.mode==='words';
+      $('wordReading').hidden=!isWord;
+      $('answerGlyph').hidden=isWord;
+      $('roman').hidden=isWord;
+      if(isWord)renderReading($('wordKo'),$('wordRoman'),state.current);
+      else {
+        $('answerGlyph').textContent=p.ko;
+        $('roman').textContent=p.roman;
+      }
       $('pronunciation').textContent=p.pronunciation;
       $('composition').hidden=!p.composition;
       $('compositionText').textContent=p.composition||'';
       $('vocabHeading').textContent=state.mode==='words'?'延伸':'例字';
-      $('vocabKo').textContent=p.word.ko;
-      $('vocabRoman').textContent=p.word.rr;
+      renderReading($('vocabKo'),$('vocabRoman'),p.word);
       $('vocabZh').textContent=p.word.zh;
       $('vocabAudioBtn').setAttribute('aria-label','播放「'+p.word.ko+'」的韓文發音');
     }

@@ -16,6 +16,7 @@
     '괜찮아요':['gwaen','cha','na','yo'],
     '화장실이':['hwa','jang','si','ri'],
     '한국어':['han','gu','geo'],
+    '얘들아':['yae','deu','ra'],
     '한국어를':['han','gu','geo','reul'],
     '있어요':['i','sseo','yo'],
     '맛있어요':['ma','si','sseo','yo'],
